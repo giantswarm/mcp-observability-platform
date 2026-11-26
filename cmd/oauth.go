@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/giantswarm/mcp-oauth/handler"
@@ -17,8 +18,10 @@ import (
 )
 
 const (
-	envOAuthTrustedIssuers = "OAUTH_TRUSTED_ISSUERS"
-	envOAuthDexScopes      = "OAUTH_DEX_SCOPES"
+	envOAuthTrustedIssuers               = "OAUTH_TRUSTED_ISSUERS"
+	envOAuthDexScopes                    = "OAUTH_DEX_SCOPES"
+	envOAuthOmitIDToken                  = "OAUTH_OMIT_ID_TOKEN_IN_TOKEN_RESPONSE" //nolint:gosec // Environment variable name.
+	envOAuthRestrictRegistrationLoopback = "OAUTH_RESTRICT_REGISTRATION_TO_LOOPBACK_REDIRECT_URIS"
 )
 
 // loadOAuthSettings resolves application defaults before background workers start.
@@ -27,7 +30,12 @@ func loadOAuthSettings(logger *slog.Logger, transport string) (oauthconfig.Setti
 	if err != nil {
 		return oauthconfig.Settings{}, err
 	}
-	defaults := map[string]string{"OAUTH_ENABLE_CLIENT_ID_METADATA_DOCUMENTS": "true"}
+	enabled := strconv.FormatBool(true)
+	defaults := map[string]string{
+		"OAUTH_ENABLE_CLIENT_ID_METADATA_DOCUMENTS": enabled,
+		envOAuthOmitIDToken:                         enabled,
+		envOAuthRestrictRegistrationLoopback:        enabled,
+	}
 	if authorizationServer {
 		defaults["OAUTH_PROVIDER"] = "dex"
 		defaults[envOAuthDexScopes] = "openid,profile,email,groups,offline_access,federated:id"
@@ -52,6 +60,9 @@ func loadOAuthSettings(logger *slog.Logger, transport string) (oauthconfig.Setti
 	settings, err := oauthconfig.SettingsFromEnv()
 	if err != nil {
 		return oauthconfig.Settings{}, err
+	}
+	if strings.EqualFold(os.Getenv("GRAFANA_AUTH_MODE"), grafanaAuthModeJWT) && !settings.Server.OmitIDTokenInTokenResponse {
+		return oauthconfig.Settings{}, fmt.Errorf("%s=false is not allowed with GRAFANA_AUTH_MODE=jwt", envOAuthOmitIDToken)
 	}
 	if settings.Dex != nil {
 		if err := dex.ValidateAudience(settings.Dex.ClientID); err != nil {
