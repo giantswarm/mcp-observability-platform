@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	tooldesc "github.com/giantswarm/mcp-toolkit/tooldesc/gosdk"
+	tooldescgosdk "github.com/giantswarm/mcp-toolkit/tooldesc/gosdk"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/giantswarm/mcp-observability-platform/internal/authz"
@@ -28,7 +28,7 @@ func registerAlertTools(s Registrar, disabled map[string]bool, az authz.Authoriz
 	registerAlertDetailTool(s, disabled, az, gc)
 
 	maybeAddTool(s, disabled,
-		&mcp.Tool{Name: "list_alerts", Annotations: readOnlyAnnotation(), Description: tooldesc.Describe("List the org's Alertmanager alerts, most severe first, paged; get_alert has one alert's full detail.", ""),
+		&mcp.Tool{Name: "list_alerts", Annotations: readOnlyAnnotation(), Description: tooldescgosdk.Describe("List the org's Alertmanager alerts, most severe first, paged; get_alert has one alert's full detail.", ""),
 			InputSchema: localInputSchema(map[string]any{
 				"state":          map[string]any{jsonSchemaTypeKey: jsonTypeString, jsonSchemaDescriptionKey: "'active' (default) | 'silenced' | 'inhibited' | 'all'"},
 				"filter":         map[string]any{jsonSchemaTypeKey: jsonTypeString, jsonSchemaDescriptionKey: "Alertmanager label matcher, e.g. 'alertname=~\"Kube.*\"' or 'severity=\"critical\"'"},
@@ -78,7 +78,7 @@ func registerAlertTools(s Registrar, disabled map[string]bool, az authz.Authoriz
 // than resource URI templates.
 func registerAlertDetailTool(s Registrar, disabled map[string]bool, az authz.Authorizer, gc grafana.Client) {
 	maybeAddTool(s, disabled,
-		&mcp.Tool{Name: "get_alert", Annotations: readOnlyAnnotation(), Description: tooldesc.Describe("Get one Alertmanager alert by its fingerprint from list_alerts: labels, annotations, times, silencedBy, inhibitedBy.", ""),
+		&mcp.Tool{Name: "get_alert", Annotations: readOnlyAnnotation(), Description: tooldescgosdk.Describe("Get one Alertmanager alert by its fingerprint from list_alerts: labels, annotations, times, silencedBy, inhibitedBy.", ""),
 			InputSchema: localInputSchema(map[string]any{
 				"fingerprint":    map[string]any{jsonSchemaTypeKey: jsonTypeString, jsonSchemaDescriptionKey: "Alertmanager fingerprint (from list_alerts.items[].fingerprint)."},
 				datasourceUIDArg: map[string]any{jsonSchemaTypeKey: jsonTypeString, jsonSchemaDescriptionKey: datasourceUIDHint},

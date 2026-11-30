@@ -16,7 +16,7 @@ import (
 	"sort"
 	"strings"
 
-	tooldesc "github.com/giantswarm/mcp-toolkit/tooldesc/gosdk"
+	tooldescgosdk "github.com/giantswarm/mcp-toolkit/tooldesc/gosdk"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/giantswarm/mcp-observability-platform/internal/authz"
@@ -38,7 +38,7 @@ func registerSilenceTools(s Registrar, disabled map[string]bool, az authz.Author
 
 func registerSilenceListTool(s Registrar, disabled map[string]bool, az authz.Authorizer, gc grafana.Client) {
 	maybeAddTool(s, disabled,
-		&mcp.Tool{Name: "list_silences", Annotations: readOnlyAnnotation(), Description: tooldesc.Describe("List the org's Alertmanager silences, soonest expiring first, paged; get_silence has one silence's full record.", ""),
+		&mcp.Tool{Name: "list_silences", Annotations: readOnlyAnnotation(), Description: tooldescgosdk.Describe("List the org's Alertmanager silences, soonest expiring first, paged; get_silence has one silence's full record.", ""),
 			InputSchema: localInputSchema(map[string]any{
 				"state":          map[string]any{jsonSchemaTypeKey: jsonTypeString, jsonSchemaDescriptionKey: "'active' (default) | 'pending' | 'expired' | 'all'"},
 				"matcher":        map[string]any{jsonSchemaTypeKey: jsonTypeString, jsonSchemaDescriptionKey: "Alertmanager label matcher to filter silences server-side, e.g. 'alertname=~\"Kube.*\"'."},
@@ -85,7 +85,7 @@ func registerSilenceListTool(s Registrar, disabled map[string]bool, az authz.Aut
 
 func registerSilenceDetailTool(s Registrar, disabled map[string]bool, az authz.Authorizer, gc grafana.Client) {
 	maybeAddTool(s, disabled,
-		&mcp.Tool{Name: "get_silence", Annotations: readOnlyAnnotation(), Description: tooldesc.Describe("Get one Alertmanager silence by id, e.g. from get_alert's silencedBy: matchers, times, author, comment, state.", ""),
+		&mcp.Tool{Name: "get_silence", Annotations: readOnlyAnnotation(), Description: tooldescgosdk.Describe("Get one Alertmanager silence by id, e.g. from get_alert's silencedBy: matchers, times, author, comment, state.", ""),
 			InputSchema: localInputSchema(map[string]any{
 				"id":             map[string]any{jsonSchemaTypeKey: jsonTypeString, jsonSchemaDescriptionKey: "Alertmanager silence id (UUID)."},
 				datasourceUIDArg: map[string]any{jsonSchemaTypeKey: jsonTypeString, jsonSchemaDescriptionKey: datasourceUIDHint},
