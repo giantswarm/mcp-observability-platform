@@ -14,7 +14,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/giantswarm/mcp-toolkit/tracing"
+	"github.com/giantswarm/mcp-toolkit/telemetry/tracing"
 	"github.com/go-logr/logr"
 	mcpsrv "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/spf13/cobra"

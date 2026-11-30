@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	tooldesc "github.com/giantswarm/mcp-toolkit/tooldesc/gosdk"
+	tooldescgosdk "github.com/giantswarm/mcp-toolkit/tooldesc/gosdk"
 	mcpgrafana "github.com/grafana/mcp-grafana/v2"
 	mcpgrafanatools "github.com/grafana/mcp-grafana/v2/tools"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -21,7 +21,7 @@ import (
 func registerOrgTools(s Registrar, disabled map[string]bool, az authz.Authorizer, b *gfBinder) {
 	maybeAddTool(s, disabled,
 		&mcp.Tool{Name: "list_orgs", Annotations: readOnlyAnnotation(),
-			Description: tooldesc.Describe("List the Grafana orgs you can access; call it first for the org value every other tool takes.",
+			Description: tooldescgosdk.Describe("List the Grafana orgs you can access; call it first for the org value every other tool takes.",
 				"tenantTypes says which tools serve an org: data for metrics, logs, traces and alert rules; alerting for alerts and silences."),
 			InputSchema: map[string]any{jsonSchemaTypeKey: jsonTypeObject},
 		},

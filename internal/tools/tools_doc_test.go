@@ -4,13 +4,14 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"os"
 	"strings"
 	"sync"
 	"testing"
 	"unicode/utf8"
 
-	tooldesc "github.com/giantswarm/mcp-toolkit/tooldesc/gosdk"
+	"github.com/giantswarm/mcp-toolkit/tooldesc"
+	tooldescgosdk "github.com/giantswarm/mcp-toolkit/tooldesc/gosdk"
+	"github.com/giantswarm/mcp-toolkit/tooldesc/tooldesctest"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/require"
 
@@ -69,15 +70,9 @@ func TestToolsDocIsCurrent(t *testing.T) {
 	for _, tool := range registeredTools() {
 		tools = append(tools, tool)
 	}
-	want, err := tooldesc.RenderDoc(tools, toolsDocHeader)
+	page, err := tooldescgosdk.RenderDoc(tools, toolsDocHeader)
 	require.NoError(t, err)
-	const path = "../../docs/tools.md"
-	if os.Getenv("TOOLS_DOC_UPDATE") != "" {
-		require.NoError(t, os.WriteFile(path, []byte(want), 0o600))
-	}
-	got, err := os.ReadFile(path)
-	require.NoError(t, err)
-	require.Equal(t, want, string(got), "run make tools-doc")
+	tooldesctest.AssertDocFile(t, "../../docs/tools.md", page)
 }
 
 // TestToolDescriptionBudgets holds the descriptions to the budget of
@@ -95,10 +90,10 @@ func TestToolDescriptionBudgets(t *testing.T) {
 	if len(local) == 0 {
 		t.Fatal("no local tools registered")
 	}
-	if err := tooldesc.Check(local, tooldesc.DefaultBudget); err != nil {
+	if err := tooldescgosdk.Check(local, tooldesc.DefaultBudget); err != nil {
 		t.Error(err)
 	}
-	if err := tooldesc.Check(every, tooldesc.Budget{Prefix: tooldesc.DefaultBudget.Prefix}); err != nil {
+	if err := tooldescgosdk.Check(every, tooldesc.Budget{Prefix: tooldesc.DefaultBudget.Prefix}); err != nil {
 		t.Error(err)
 	}
 }

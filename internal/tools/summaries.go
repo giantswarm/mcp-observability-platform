@@ -3,7 +3,7 @@ package tools
 import (
 	"fmt"
 
-	tooldesc "github.com/giantswarm/mcp-toolkit/tooldesc/gosdk"
+	"github.com/giantswarm/mcp-toolkit/tooldesc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 

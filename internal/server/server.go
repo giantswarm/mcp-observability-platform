@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"github.com/giantswarm/mcp-oauth/handler"
-	brand "github.com/giantswarm/mcp-toolkit/brand/gosdk"
+	brandgosdk "github.com/giantswarm/mcp-toolkit/brand/gosdk"
 	"github.com/giantswarm/mcp-toolkit/httpx"
-	policy "github.com/giantswarm/mcp-toolkit/middleware/gosdk"
 	"github.com/giantswarm/mcp-toolkit/toolpolicy"
+	policygosdk "github.com/giantswarm/mcp-toolkit/toolpolicy/gosdk"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/giantswarm/mcp-observability-platform/internal/authz"
@@ -60,12 +60,12 @@ func New(configuration Config) (*mcp.Server, error) {
 	if configuration.Version == "" {
 		configuration.Version = "dev"
 	}
-	server := mcp.NewServer(&mcp.Implementation{Name: "mcp-observability-platform", Version: configuration.Version, Icons: []mcp.Icon{brand.GiantSwarmIcon()}}, &mcp.ServerOptions{Logger: slog.New(slog.DiscardHandler)})
+	server := mcp.NewServer(&mcp.Implementation{Name: "mcp-observability-platform", Version: configuration.Version, Icons: []mcp.Icon{brandgosdk.GiantSwarmIcon()}}, &mcp.ServerOptions{Logger: slog.New(slog.DiscardHandler)})
 	timeout := configuration.ToolTimeout
 	if timeout == 0 {
 		timeout = -1
 	}
-	wrapPolicy := policy.New(toolpolicy.Options{Timeout: timeout, MaxResultBytes: configuration.MaxResponseBytes, Logger: configuration.Logger, User: validatedIdentity})
+	wrapPolicy := policygosdk.New(toolpolicy.Options{Timeout: timeout, MaxResultBytes: configuration.MaxResponseBytes, Logger: configuration.Logger, User: validatedIdentity})
 	registrar := policyRegistrar{server: server, wrap: func(next mcp.ToolHandler) mcp.ToolHandler {
 		return middleware.Instrument()(wrapPolicy(middleware.RequireCaller()(next)))
 	}}
