@@ -39,6 +39,7 @@ type gfBinder struct {
 	authorizer   authz.Authorizer
 	grafana      grafana.Client
 	url          string
+	publicURL    string
 	auth         GrafanaAuth
 	disabled     map[string]bool
 	upstreamOnce sync.Once
@@ -63,6 +64,9 @@ func (b *gfBinder) client() *mcpgrafana.GrafanaClient {
 	b.upstreamOnce.Do(func() {
 		configuration := mcpgrafana.GrafanaConfig{URL: b.url, APIKey: b.auth.APIKey, BasicAuth: b.auth.BasicAuth}
 		b.upstream = mcpgrafana.NewGrafanaClient(mcpgrafana.WithGrafanaConfig(context.Background(), configuration), b.url, b.auth.APIKey, b.auth.BasicAuth)
+		if b.publicURL != "" {
+			b.upstream.PublicURL = b.publicURL
+		}
 	})
 	return b.upstream
 }

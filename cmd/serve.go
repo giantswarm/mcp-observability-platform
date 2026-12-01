@@ -206,6 +206,7 @@ func runServe(_ *cobra.Command, _ []string) error {
 		Authorizer:       authorizer,
 		Grafana:          grafanaClient,
 		GrafanaURL:       cfg.GrafanaURL,
+		GrafanaPublicURL: cfg.GrafanaPublicURL,
 		GrafanaJWTHeader: cfg.GrafanaJWTHeader,
 		GrafanaAPIKey:    apiKey,
 		GrafanaBasicAuth: basicAuth,

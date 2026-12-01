@@ -130,6 +130,7 @@ without redeploying the chart.
 | oauth.trustedIssuers | list | `[]` |  |
 | oauth.trustedRedirectSchemes | list | `[]` |  |
 | grafana.url | string | `"https://grafana.example.com"` |  |
+| grafana.publicUrl | string | `""` |  |
 | grafana.existingSecret | string | `"mcp-observability-platform-grafana"` |  |
 | grafana.authMode | string | `"jwt"` |  |
 | grafana.jwtHeader | string | `"X-JWT-Assertion"` |  |
