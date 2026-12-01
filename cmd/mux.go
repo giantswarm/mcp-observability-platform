@@ -9,7 +9,7 @@ import (
 
 	"github.com/giantswarm/mcp-oauth/handler"
 	"github.com/giantswarm/mcp-toolkit/httpx"
-	mcpsrv "github.com/mark3labs/mcp-go/server"
+	mcpsrv "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"sigs.k8s.io/controller-runtime/pkg/healthz"
 
@@ -18,30 +18,22 @@ import (
 	"github.com/giantswarm/mcp-observability-platform/internal/server"
 )
 
+const mcpPath = "/mcp"
+const ssePath = "/sse"
+
 // buildMCPMux wraps the OAuth + MCP routes in otelhttp so inbound W3C
 // traceparents become server spans.
-func buildMCPMux(transport string, mcp *mcpsrv.MCPServer, oauthHandler *handler.Handler) http.Handler {
+func buildMCPMux(transport string, mcp *mcpsrv.Server, oauthHandler *handler.Handler) http.Handler {
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("/oauth/authorize", oauthHandler.ServeAuthorization)
-	mux.HandleFunc("/oauth/callback", oauthHandler.ServeCallback)
-	mux.HandleFunc("/oauth/token", oauthHandler.ServeToken)
-	mux.HandleFunc("/oauth/revoke", oauthHandler.ServeTokenRevocation)
-	mux.HandleFunc("/oauth/register", oauthHandler.ServeClientRegistration)
-
-	resourcePath := "/mcp"
-	if transport == transportSSE {
-		resourcePath = "/sse"
-	}
-	oauthHandler.RegisterProtectedResourceMetadataRoutes(mux, resourcePath)
-	oauthHandler.RegisterAuthorizationServerMetadataRoutes(mux)
+	oauthHandler.RegisterOAuthRoutes(mux, handler.OAuthRoutesOptions{IncludeMetadata: true})
 
 	switch transport {
 	case transportStreamableHTTP:
-		mux.Handle("/mcp", oauthHandler.ValidateToken(server.StreamableHTTPHandler(mcp)))
+		mux.Handle(mcpPath, oauthHandler.ValidateToken(server.StreamableHTTPHandler(mcp)))
 	case transportSSE:
 		sseHandler := server.SSEHandler(mcp)
-		mux.Handle("/sse", oauthHandler.ValidateToken(sseHandler))
+		mux.Handle(ssePath, oauthHandler.ValidateToken(sseHandler))
 		mux.Handle("/message", oauthHandler.ValidateToken(sseHandler))
 	}
 
