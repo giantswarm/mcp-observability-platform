@@ -14,9 +14,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/giantswarm/mcp-toolkit/tracing"
+	"github.com/giantswarm/mcp-toolkit/telemetry/tracing"
 	"github.com/go-logr/logr"
-	mcpsrv "github.com/mark3labs/mcp-go/server"
+	mcpsrv "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/spf13/cobra"
 	ctrl "sigs.k8s.io/controller-runtime"
 
@@ -31,9 +31,7 @@ var serveCmd = &cobra.Command{
 	RunE:  runServe,
 }
 
-// Transport names accepted on MCP_TRANSPORT / --transport. mcp-go does not
-// export them as constants; values are the user-facing contract documented
-// in README.
+// Transport names accepted by MCP_TRANSPORT and --transport.
 const (
 	transportStdio          = "stdio"
 	transportSSE            = "sse"
@@ -120,6 +118,11 @@ func runServe(_ *cobra.Command, _ []string) error {
 	logger := slog.New(handler)
 	ctrl.SetLogger(logr.FromSlogHandler(logger.Handler()))
 
+	oauthSettings, err := loadOAuthSettings(logger, flagTransport)
+	if err != nil {
+		return fmt.Errorf("OAuth configuration: %w", err)
+	}
+
 	orgLister, cacheAlive, err := buildOrgCache(shutdownCtx, logger)
 	if err != nil {
 		return err
@@ -147,11 +150,11 @@ func runServe(_ *cobra.Command, _ []string) error {
 	authorizer := authz.NewAuthorizer(orgLister, grafanaClient,
 		authz.DefaultCacheTTL, authz.DefaultNegativeCacheTTL)
 
-	oauthHandler, storeClose, err := buildOAuthHandler(logger)
+	oauthHandler, cleanupOAuth, err := buildOAuthHandler(oauthSettings)
 	if err != nil {
 		return err
 	}
-	defer storeClose()
+	defer shutdownWithTimeout(cleanupOAuth)
 
 	// Best-effort OTEL tracing. No-op when OTEL_EXPORTER_OTLP_ENDPOINT is
 	// unset. The cluster log pipeline ships stderr to Loki; we don't run
@@ -209,9 +212,8 @@ func runServe(_ *cobra.Command, _ []string) error {
 	if flagTransport == transportStdio {
 		logger.Info("MCP serving on stdio", "transport", transportStdio)
 		logger.Warn("stdio transport bypasses OAuth — tool calls will hit authz errors unless the session provides a caller identity")
-		// stdio drives lifecycle from stdin EOF; SIGINT/SIGTERM is intentionally
-		// not propagated and shutdownCtx is unused on this path.
-		return mcpsrv.ServeStdio(mcp)
+		// Stdio exits on stdin EOF or process cancellation.
+		return mcp.Run(shutdownCtx, &mcpsrv.StdioTransport{})
 	}
 
 	mcpHandler := buildMCPMux(flagTransport, mcp, oauthHandler)
