@@ -16,7 +16,10 @@ import (
 	oauthserver "github.com/giantswarm/mcp-oauth/server"
 )
 
-const envOAuthTrustedIssuers = "OAUTH_TRUSTED_ISSUERS"
+const (
+	envOAuthTrustedIssuers = "OAUTH_TRUSTED_ISSUERS"
+	envOAuthDexScopes      = "OAUTH_DEX_SCOPES"
+)
 
 // loadOAuthSettings resolves application defaults before background workers start.
 func loadOAuthSettings(logger *slog.Logger, transport string) (oauthconfig.Settings, error) {
@@ -27,6 +30,7 @@ func loadOAuthSettings(logger *slog.Logger, transport string) (oauthconfig.Setti
 	defaults := map[string]string{"OAUTH_ENABLE_CLIENT_ID_METADATA_DOCUMENTS": "true"}
 	if authorizationServer {
 		defaults["OAUTH_PROVIDER"] = "dex"
+		defaults[envOAuthDexScopes] = "openid,profile,email,groups,offline_access,federated:id"
 	}
 	for name, value := range defaults {
 		if os.Getenv(name) == "" {
