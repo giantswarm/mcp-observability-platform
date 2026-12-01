@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Run each Grafana call as the calling Dex user with `GRAFANA_AUTH_MODE=jwt`.
+- Set the header that carries the caller's Dex token to Grafana with `GRAFANA_JWT_HEADER`.
+- Select a shared Grafana credential explicitly with `GRAFANA_AUTH_MODE=serviceAccountToken` or `GRAFANA_AUTH_MODE=basicAuth`.
+
 ### Changed
 
 - Bump `github.com/giantswarm/mcp-toolkit` to `v0.15.0` (which raises `github.com/modelcontextprotocol/go-sdk` to `v1.9.0`) and add `github.com/giantswarm/mcp-toolkit/telemetry` `v0.1.0`; tool policy, descriptions and the icon come from the toolkit's `gosdk` packages, and tracing from the `telemetry` module.
