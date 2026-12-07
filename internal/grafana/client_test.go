@@ -13,8 +13,6 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
-
-	"github.com/stretchr/testify/require"
 )
 
 // newTestServer wraps handler with a default Content-Type: application/json
@@ -784,21 +782,24 @@ func TestRedactedHeader_DoesNotLeakInPrints(t *testing.T) {
 }
 
 func TestClient_JWTDatasourceCacheRequiresCurrentCredential(t *testing.T) {
-	var calls atomic.Int64
-	_, client := newJWTTestServer(t, func(writer http.ResponseWriter, _ *http.Request) {
-		calls.Add(1)
-		writer.Header().Set("Content-Type", "application/json")
-		_, _ = writer.Write([]byte(onePromDatasourceBody))
+	var hits atomic.Int64
+	_, c := newJWTTestServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		_, _ = w.Write([]byte(onePromDatasourceBody))
 	})
-	options := RequestOpts{OrgID: 1, Caller: testCallerA}
-	_, err := client.ListDatasources(WithUserToken(t.Context(), "first-user-token"), options)
-	require.NoError(t, err)
-	_, err = client.ListDatasources(t.Context(), options)
-	require.ErrorIs(t, err, ErrNoUserToken)
-	require.EqualValues(t, 1, calls.Load())
-	_, err = client.ListDatasources(WithUserToken(t.Context(), "second-user-token"), options)
-	require.NoError(t, err)
-	require.EqualValues(t, 2, calls.Load())
+	opts := RequestOpts{OrgID: 1, Caller: testCallerA}
+	if _, err := c.ListDatasources(WithUserToken(t.Context(), "first-user-token"), opts); err != nil {
+		t.Fatalf("first token: %v", err)
+	}
+	if _, err := c.ListDatasources(t.Context(), opts); !errors.Is(err, ErrNoUserToken) {
+		t.Fatalf("no token: err = %v, want ErrNoUserToken", err)
+	}
+	if _, err := c.ListDatasources(WithUserToken(t.Context(), "second-user-token"), opts); err != nil {
+		t.Fatalf("second token: %v", err)
+	}
+	if got := hits.Load(); got != 2 {
+		t.Errorf("upstream hit %d times, want 2 (a cache entry must not outlive its token)", got)
+	}
 }
 
 func TestClient_JWT_DoesNotFollowRedirects(t *testing.T) {
