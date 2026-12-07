@@ -800,3 +800,22 @@ func TestClient_JWTDatasourceCacheRequiresCurrentCredential(t *testing.T) {
 	require.NoError(t, err)
 	require.EqualValues(t, 2, calls.Load())
 }
+
+func TestClient_JWT_DoesNotFollowRedirects(t *testing.T) {
+	var leaked string
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		leaked = r.Header.Get(testJWTHeader)
+		_, _ = w.Write([]byte("{}"))
+	}))
+	defer other.Close()
+	_, c := newJWTTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, other.URL+"/x", http.StatusFound)
+	})
+	_, err := c.DatasourceProxy(WithUserToken(t.Context(), "id-token-alice"), RequestOpts{OrgID: 1}, 1, "api/v1/query", nil)
+	if err == nil {
+		t.Fatal("expected an error on a 3xx")
+	}
+	if leaked != "" {
+		t.Errorf("redirect target received %s = %q, want none", testJWTHeader, leaked)
+	}
+}

@@ -39,8 +39,14 @@
 // locally and never accepts a caller-constructed URL — so it is
 // structurally impossible to point an API call at a host other than
 // the configured Grafana base. The Authorization-bearing request
-// cannot be sent off-origin from inside this package. For the
-// datasource proxy specifically, [validateDatasourceProxyPath] guards
-// against traversal / leading-slash / length-cap escapes in the
+// cannot be sent off-origin from inside this package.
+//
+// In JWT mode the client does not follow redirects. net/http copies
+// custom headers such as Config.JWTHeader to a redirect target on any
+// host, so the client returns a 3xx as an error status and the
+// caller's token stays on the Grafana origin.
+//
+// For the datasource proxy specifically, [validateDatasourceProxyPath]
+// guards against traversal / leading-slash / length-cap escapes in the
 // caller-supplied path segment.
 package grafana

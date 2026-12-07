@@ -179,6 +179,15 @@ func New(cfg Config) (Client, error) {
 	if cfg.BasicAuth != "" {
 		authHeader = redactedHeader("Basic " + base64.StdEncoding.EncodeToString([]byte(cfg.BasicAuth)))
 	}
+	if cfg.JWTHeader != "" {
+		// net/http copies custom headers to every redirect target, so
+		// the caller's token would follow a 3xx off the Grafana origin.
+		noRedirect := *hc
+		noRedirect.CheckRedirect = func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		}
+		hc = &noRedirect
+	}
 	return &client{
 		base:       u,
 		authHeader: authHeader,
