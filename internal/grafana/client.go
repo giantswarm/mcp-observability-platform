@@ -385,11 +385,11 @@ func (c *client) LookupDatasourceByUID(ctx context.Context, opts RequestOpts, ui
 func (c *client) ListDatasources(ctx context.Context, opts RequestOpts) ([]Datasource, error) {
 	key := dsCacheKey{orgID: opts.OrgID}
 	if c.jwtHeader != "" {
-		providerToken := UserTokenFromContext(ctx)
-		if providerToken == "" {
+		userToken := UserTokenFromContext(ctx)
+		if userToken == "" {
 			return nil, ErrNoUserToken
 		}
-		key.credential = sha256.Sum256([]byte(providerToken))
+		key.credential = sha256.Sum256([]byte(userToken))
 	}
 	if v, ok := c.dsCache.Load(key); ok {
 		if entry := v.(dsCacheEntry); c.now().Before(entry.deadline) {
