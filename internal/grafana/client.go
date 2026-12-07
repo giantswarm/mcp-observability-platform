@@ -105,9 +105,9 @@ type client struct {
 	jwtHeader string
 	http      *http.Client
 
-	// dsCache caches ListDatasources by OrgID, plus Caller in JWT auth
-	// mode so a per-user result never serves another caller.
-	// ListDatasources drops expired entries on every store, so the map
+	// dsCache caches ListDatasources by OrgID, plus a hash of the
+	// caller's token in JWT auth mode so a per-user result never serves
+	// another caller. ListDatasources drops expired entries on every store, so the map
 	// holds only what was fetched within one TTL. now/dsCacheTTL are
 	// pluggable for tests; defaults are set in New.
 	dsCache    sync.Map
@@ -118,7 +118,6 @@ type client struct {
 // dsCacheKey is the key half of client.dsCache.
 type dsCacheKey struct {
 	orgID      int64
-	caller     string
 	credential [sha256.Size]byte
 }
 
@@ -380,8 +379,9 @@ func (c *client) LookupDatasourceByUID(ctx context.Context, opts RequestOpts, ui
 // given org, with the jsonData.manageAlerts flag parsed. Grafana
 // defaults manageAlerts to true and omits it when true; absent ⇒ true.
 //
-// Results are cached per (OrgID, Caller) for dsCacheTTL (30s by
-// default). Errors are not cached.
+// Results are cached for dsCacheTTL (30s by default): per OrgID with a
+// shared credential, per (OrgID, caller token) in JWT auth mode. Errors
+// are not cached.
 func (c *client) ListDatasources(ctx context.Context, opts RequestOpts) ([]Datasource, error) {
 	key := dsCacheKey{orgID: opts.OrgID}
 	if c.jwtHeader != "" {
@@ -389,7 +389,6 @@ func (c *client) ListDatasources(ctx context.Context, opts RequestOpts) ([]Datas
 		if providerToken == "" {
 			return nil, ErrNoUserToken
 		}
-		key.caller = opts.Caller
 		key.credential = sha256.Sum256([]byte(providerToken))
 	}
 	if v, ok := c.dsCache.Load(key); ok {

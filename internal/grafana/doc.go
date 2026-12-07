@@ -3,8 +3,8 @@
 //   - A thin HTTP client (client.go) for operations not delegated to
 //     upstream's per-call GrafanaClient: user / org-role lookups
 //     (LookupUser, UserOrgs, CurrentUserOrgs); the live datasource list
-//     (ListDatasources, LookupDatasourceByUID — both cached per
-//     (OrgID, Caller) for 30s); the server-admin self-check
+//     (ListDatasources, LookupDatasourceByUID — both cached for 30s
+//     per OrgID, or per (OrgID, caller token) in JWT mode); the server-admin self-check
 //     (VerifyServerAdmin); and a generic datasource passthrough
 //     (DatasourceProxy).
 //   - Datasource + DatasourceType taxonomy (datasource.go) — the
