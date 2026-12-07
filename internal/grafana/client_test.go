@@ -819,3 +819,19 @@ func TestClient_JWT_DoesNotFollowRedirects(t *testing.T) {
 		t.Errorf("redirect target received %s = %q, want none", testJWTHeader, leaked)
 	}
 }
+
+// Every JWT-mode call reports a rejected caller token as ErrUnauthorized,
+// so callers can ask the user to sign in again.
+func TestClient_JWT_UnauthorizedOnDataCalls(t *testing.T) {
+	_, c := newJWTTestServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"message":"invalid JWT"}`))
+	})
+	ctx := WithUserToken(t.Context(), "expired-token")
+	if _, err := c.ListDatasources(ctx, RequestOpts{OrgID: 1}); !errors.Is(err, ErrUnauthorized) {
+		t.Errorf("ListDatasources err = %v, want ErrUnauthorized", err)
+	}
+	if _, err := c.DatasourceProxy(ctx, RequestOpts{OrgID: 1}, 1, "api/v1/query", nil); !errors.Is(err, ErrUnauthorized) {
+		t.Errorf("DatasourceProxy err = %v, want ErrUnauthorized", err)
+	}
+}

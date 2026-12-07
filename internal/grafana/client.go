@@ -56,8 +56,8 @@ var errInvalidDatasourceProxyPath = errors.New("grafana: invalid datasource prox
 // credential to fall back to.
 var ErrNoUserToken = errors.New("grafana: no caller token to forward")
 
-// ErrUnauthorized is returned when Grafana answers 401 to a call made
-// with the caller's own token (JWT auth mode).
+// ErrUnauthorized is returned in JWT auth mode when Grafana answers 401,
+// i.e. it rejected the caller's own token.
 var ErrUnauthorized = errors.New("grafana: unauthorized")
 
 // Config holds the connection parameters for Grafana. Exactly one of
@@ -274,7 +274,8 @@ func (c *client) fetch(ctx context.Context, path string, query url.Values, opts 
 	return resp.StatusCode, respBody, resp.Header.Get("Content-Type"), nil
 }
 
-// fetchJSON wraps fetch for JSON endpoints: HTTP >= 300 becomes an error,
+// fetchJSON wraps fetch for JSON endpoints: HTTP >= 300 becomes an error
+// (a 401 in JWT auth mode wraps ErrUnauthorized),
 // Prometheus-family `{"status":"error"}` in a 200 body is translated
 // into an error with the errorType/error message, and an explicitly
 // non-JSON content-type (HTML from a misconfigured sidecar) surfaces
@@ -283,6 +284,9 @@ func (c *client) fetchJSON(ctx context.Context, path string, query url.Values, o
 	status, respBody, contentType, err := c.fetch(ctx, path, query, opts)
 	if err != nil {
 		return nil, err
+	}
+	if status == http.StatusUnauthorized && c.jwtHeader != "" {
+		return nil, fmt.Errorf("%w: GET %s: %s", ErrUnauthorized, path, string(respBody))
 	}
 	if status >= 300 {
 		return nil, fmt.Errorf("grafana: GET %s: status %d: %s", path, status, string(respBody))
