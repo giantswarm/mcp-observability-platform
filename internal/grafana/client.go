@@ -107,9 +107,9 @@ type client struct {
 
 	// dsCache caches ListDatasources by OrgID, plus a hash of the
 	// caller's token in JWT auth mode so a per-user result never serves
-	// another caller. ListDatasources drops expired entries on every store, so the map
-	// holds only what was fetched within one TTL. now/dsCacheTTL are
-	// pluggable for tests; defaults are set in New.
+	// another caller. ListDatasources drops expired entries on every
+	// store, so the map holds only what was fetched within one TTL.
+	// now/dsCacheTTL are pluggable for tests; defaults are set in New.
 	dsCache    sync.Map
 	dsCacheTTL time.Duration
 	now        func() time.Time
