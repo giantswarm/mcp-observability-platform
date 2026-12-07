@@ -835,3 +835,26 @@ func TestClient_JWT_UnauthorizedOnDataCalls(t *testing.T) {
 		t.Errorf("DatasourceProxy err = %v, want ErrUnauthorized", err)
 	}
 }
+
+// Expired entries are dropped on the next store, so rotated tokens do
+// not grow the cache.
+func TestClient_ListDatasources_EvictsExpiredEntries(t *testing.T) {
+	ts, c, _, nowNs := newCacheTestServer(t, onePromDatasourceBody)
+	defer ts.Close()
+	c.jwtHeader = testJWTHeader
+
+	for _, tok := range []string{"token-1", "token-2"} {
+		if _, err := c.ListDatasources(WithUserToken(t.Context(), tok), RequestOpts{OrgID: 1}); err != nil {
+			t.Fatalf("%s: %v", tok, err)
+		}
+		nowNs.Add(int64(c.dsCacheTTL) + int64(time.Second))
+	}
+	if _, err := c.ListDatasources(WithUserToken(t.Context(), "token-3"), RequestOpts{OrgID: 1}); err != nil {
+		t.Fatalf("token-3: %v", err)
+	}
+	n := 0
+	c.dsCache.Range(func(_, _ any) bool { n++; return true })
+	if n != 1 {
+		t.Errorf("cache holds %d entries, want 1 (expired entries not evicted)", n)
+	}
+}

@@ -106,10 +106,10 @@ type client struct {
 	http      *http.Client
 
 	// dsCache caches ListDatasources by OrgID, plus Caller in JWT auth
-	// mode so a per-user result never serves another caller. sync.Map
-	// fits because the keyspace is small and writes are rare relative
-	// to reads. now/dsCacheTTL are pluggable for tests; defaults are set
-	// in New.
+	// mode so a per-user result never serves another caller.
+	// ListDatasources drops expired entries on every store, so the map
+	// holds only what was fetched within one TTL. now/dsCacheTTL are
+	// pluggable for tests; defaults are set in New.
 	dsCache    sync.Map
 	dsCacheTTL time.Duration
 	now        func() time.Time
@@ -401,7 +401,16 @@ func (c *client) ListDatasources(ctx context.Context, opts RequestOpts) ([]Datas
 	if err != nil {
 		return nil, err
 	}
-	c.dsCache.Store(key, dsCacheEntry{dss: dss, deadline: c.now().Add(c.dsCacheTTL)})
+	now := c.now()
+	// Drop expired entries: in JWT mode a key includes the token hash,
+	// so a rotated token's entries are never read again.
+	c.dsCache.Range(func(k, v any) bool {
+		if !now.Before(v.(dsCacheEntry).deadline) {
+			c.dsCache.Delete(k)
+		}
+		return true
+	})
+	c.dsCache.Store(key, dsCacheEntry{dss: dss, deadline: now.Add(c.dsCacheTTL)})
 	return dss, nil
 }
 
