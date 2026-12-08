@@ -22,6 +22,8 @@ const (
 )
 
 // loadOAuthSettings resolves application defaults before background workers start.
+// Defaults and normalized trusted issuers are laid over the process environment in
+// the lookup passed to oauthconfig; the environment itself is never written.
 func loadOAuthSettings(logger *slog.Logger, transport string) (oauthconfig.Settings, error) {
 	authorizationServer, err := envBool("OAUTH_ENABLE_AUTHORIZATION_SERVER", true)
 	if err != nil {
@@ -32,11 +34,10 @@ func loadOAuthSettings(logger *slog.Logger, transport string) (oauthconfig.Setti
 		defaults["OAUTH_PROVIDER"] = "dex"
 		defaults[envOAuthDexScopes] = "openid,profile,email,groups,offline_access,federated:id"
 	}
+	set := make(map[string]string)
 	for name, value := range defaults {
 		if os.Getenv(name) == "" {
-			if err := os.Setenv(name, value); err != nil {
-				return oauthconfig.Settings{}, err
-			}
+			set[name] = value
 		}
 	}
 	normalized, deprecated, err := normalizeTrustedIssuers(os.Getenv(envOAuthTrustedIssuers))
@@ -45,11 +46,15 @@ func loadOAuthSettings(logger *slog.Logger, transport string) (oauthconfig.Setti
 	}
 	if deprecated {
 		logger.Warn("OAUTH_TRUSTED_ISSUERS uses deprecated keys; use jwksURI, audiences and allowPrivateIPJWKSHosts before the next minor release")
-		if err := os.Setenv(envOAuthTrustedIssuers, normalized); err != nil {
-			return oauthconfig.Settings{}, err
-		}
+		set[envOAuthTrustedIssuers] = normalized
 	}
-	settings, err := oauthconfig.SettingsFromEnv()
+	lookup := func(name string) (string, bool) {
+		if value, ok := set[name]; ok {
+			return value, true
+		}
+		return os.LookupEnv(name)
+	}
+	settings, err := oauthconfig.SettingsFromLookup("OAUTH_", lookup)
 	if err != nil {
 		return oauthconfig.Settings{}, err
 	}
