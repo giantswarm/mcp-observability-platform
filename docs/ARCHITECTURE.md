@@ -74,7 +74,7 @@ security boundaries are, and where to add a new tool.
 
 | Package | Responsibility |
 |---|---|
-| `cmd/` | CLI and composition root. OAuth configuration and lifecycle use `oauthconfig.SettingsFromEnv` and `Setup`, with application defaults and compatibility for old issuer keys applied before background workers start. This package owns Grafana credentials, the Kubernetes informer adapter, pod-local readiness and the MCP and observability listeners. |
+| `cmd/` | CLI and composition root. OAuth configuration and lifecycle use mcp-oauth's `oauthconfig` settings and `Setup`, with application defaults and compatibility for old issuer keys applied before background workers start. This package owns Grafana credentials, the Kubernetes informer adapter, pod-local readiness and the MCP and observability listeners. |
 | `internal/server/` | Native SDK server construction, shared toolkit policy, and streamable HTTP / SSE transport composition. Streamable HTTP is stateless. SSE uses a native session registry per validated caller profile. |
 | `internal/server/middleware/` | Authentication gate and the existing Prometheus tool counters and histogram. Authentication reads mcp-oauth's validated `providers.UserInfo` directly. |
 | `internal/authz/` | Grafana lookup identity, role and organization access, and a bounded role cache keyed by issuer, stable subject and verified lookup identity. `OrgLister` is implemented by the Kubernetes informer adapter in `cmd/orglister.go`. |

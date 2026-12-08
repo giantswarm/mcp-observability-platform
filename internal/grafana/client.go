@@ -56,8 +56,8 @@ var errInvalidDatasourceProxyPath = errors.New("grafana: invalid datasource prox
 // credential to fall back to.
 var ErrNoUserToken = errors.New("grafana: no caller token to forward")
 
-// ErrUnauthorized is returned when Grafana answers 401 to a call made
-// with the caller's own token (JWT auth mode).
+// ErrUnauthorized is returned in JWT auth mode when Grafana answers 401,
+// i.e. it rejected the caller's own token.
 var ErrUnauthorized = errors.New("grafana: unauthorized")
 
 // Config holds the connection parameters for Grafana. Exactly one of
@@ -105,11 +105,11 @@ type client struct {
 	jwtHeader string
 	http      *http.Client
 
-	// dsCache caches ListDatasources by OrgID, plus Caller in JWT auth
-	// mode so a per-user result never serves another caller. sync.Map
-	// fits because the keyspace is small and writes are rare relative
-	// to reads. now/dsCacheTTL are pluggable for tests; defaults are set
-	// in New.
+	// dsCache caches ListDatasources by OrgID, plus a hash of the
+	// caller's token in JWT auth mode so a per-user result never serves
+	// another caller. ListDatasources drops expired entries on every
+	// store, so the map holds only what was fetched within one TTL.
+	// now/dsCacheTTL are pluggable for tests; defaults are set in New.
 	dsCache    sync.Map
 	dsCacheTTL time.Duration
 	now        func() time.Time
@@ -118,7 +118,6 @@ type client struct {
 // dsCacheKey is the key half of client.dsCache.
 type dsCacheKey struct {
 	orgID      int64
-	caller     string
 	credential [sha256.Size]byte
 }
 
@@ -178,6 +177,15 @@ func New(cfg Config) (Client, error) {
 	authHeader := redactedHeader("Bearer " + cfg.Token)
 	if cfg.BasicAuth != "" {
 		authHeader = redactedHeader("Basic " + base64.StdEncoding.EncodeToString([]byte(cfg.BasicAuth)))
+	}
+	if cfg.JWTHeader != "" {
+		// net/http copies custom headers to every redirect target, so
+		// the caller's token would follow a 3xx off the Grafana origin.
+		noRedirect := *hc
+		noRedirect.CheckRedirect = func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		}
+		hc = &noRedirect
 	}
 	return &client{
 		base:       u,
@@ -265,7 +273,8 @@ func (c *client) fetch(ctx context.Context, path string, query url.Values, opts 
 	return resp.StatusCode, respBody, resp.Header.Get("Content-Type"), nil
 }
 
-// fetchJSON wraps fetch for JSON endpoints: HTTP >= 300 becomes an error,
+// fetchJSON wraps fetch for JSON endpoints: HTTP >= 300 becomes an error
+// (a 401 in JWT auth mode wraps ErrUnauthorized),
 // Prometheus-family `{"status":"error"}` in a 200 body is translated
 // into an error with the errorType/error message, and an explicitly
 // non-JSON content-type (HTML from a misconfigured sidecar) surfaces
@@ -274,6 +283,9 @@ func (c *client) fetchJSON(ctx context.Context, path string, query url.Values, o
 	status, respBody, contentType, err := c.fetch(ctx, path, query, opts)
 	if err != nil {
 		return nil, err
+	}
+	if status == http.StatusUnauthorized && c.jwtHeader != "" {
+		return nil, fmt.Errorf("%w: GET %s: %s", ErrUnauthorized, path, string(respBody))
 	}
 	if status >= 300 {
 		return nil, fmt.Errorf("grafana: GET %s: status %d: %s", path, status, string(respBody))
@@ -367,17 +379,17 @@ func (c *client) LookupDatasourceByUID(ctx context.Context, opts RequestOpts, ui
 // given org, with the jsonData.manageAlerts flag parsed. Grafana
 // defaults manageAlerts to true and omits it when true; absent ⇒ true.
 //
-// Results are cached per (OrgID, Caller) for dsCacheTTL (30s by
-// default). Errors are not cached.
+// Results are cached for dsCacheTTL (30s by default): per OrgID with a
+// shared credential, per (OrgID, caller token) in JWT auth mode. Errors
+// are not cached.
 func (c *client) ListDatasources(ctx context.Context, opts RequestOpts) ([]Datasource, error) {
 	key := dsCacheKey{orgID: opts.OrgID}
 	if c.jwtHeader != "" {
-		providerToken := UserTokenFromContext(ctx)
-		if providerToken == "" {
+		userToken := UserTokenFromContext(ctx)
+		if userToken == "" {
 			return nil, ErrNoUserToken
 		}
-		key.caller = opts.Caller
-		key.credential = sha256.Sum256([]byte(providerToken))
+		key.credential = sha256.Sum256([]byte(userToken))
 	}
 	if v, ok := c.dsCache.Load(key); ok {
 		if entry := v.(dsCacheEntry); c.now().Before(entry.deadline) {
@@ -388,7 +400,16 @@ func (c *client) ListDatasources(ctx context.Context, opts RequestOpts) ([]Datas
 	if err != nil {
 		return nil, err
 	}
-	c.dsCache.Store(key, dsCacheEntry{dss: dss, deadline: c.now().Add(c.dsCacheTTL)})
+	now := c.now()
+	// Drop expired entries: in JWT mode a key includes the token hash,
+	// so a rotated token's entries are never read again.
+	c.dsCache.Range(func(k, v any) bool {
+		if !now.Before(v.(dsCacheEntry).deadline) {
+			c.dsCache.Delete(k)
+		}
+		return true
+	})
+	c.dsCache.Store(key, dsCacheEntry{dss: dss, deadline: now.Add(c.dsCacheTTL)})
 	return dss, nil
 }
 

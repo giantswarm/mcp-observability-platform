@@ -13,8 +13,6 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
-
-	"github.com/stretchr/testify/require"
 )
 
 // newTestServer wraps handler with a default Content-Type: application/json
@@ -784,19 +782,80 @@ func TestRedactedHeader_DoesNotLeakInPrints(t *testing.T) {
 }
 
 func TestClient_JWTDatasourceCacheRequiresCurrentCredential(t *testing.T) {
-	var calls atomic.Int64
-	_, client := newJWTTestServer(t, func(writer http.ResponseWriter, _ *http.Request) {
-		calls.Add(1)
-		writer.Header().Set("Content-Type", "application/json")
-		_, _ = writer.Write([]byte(onePromDatasourceBody))
+	var hits atomic.Int64
+	_, c := newJWTTestServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		_, _ = w.Write([]byte(onePromDatasourceBody))
 	})
-	options := RequestOpts{OrgID: 1, Caller: testCallerA}
-	_, err := client.ListDatasources(WithUserToken(t.Context(), "first-user-token"), options)
-	require.NoError(t, err)
-	_, err = client.ListDatasources(t.Context(), options)
-	require.ErrorIs(t, err, ErrNoUserToken)
-	require.EqualValues(t, 1, calls.Load())
-	_, err = client.ListDatasources(WithUserToken(t.Context(), "second-user-token"), options)
-	require.NoError(t, err)
-	require.EqualValues(t, 2, calls.Load())
+	opts := RequestOpts{OrgID: 1, Caller: testCallerA}
+	if _, err := c.ListDatasources(WithUserToken(t.Context(), "first-user-token"), opts); err != nil {
+		t.Fatalf("first token: %v", err)
+	}
+	if _, err := c.ListDatasources(t.Context(), opts); !errors.Is(err, ErrNoUserToken) {
+		t.Fatalf("no token: err = %v, want ErrNoUserToken", err)
+	}
+	if _, err := c.ListDatasources(WithUserToken(t.Context(), "second-user-token"), opts); err != nil {
+		t.Fatalf("second token: %v", err)
+	}
+	if got := hits.Load(); got != 2 {
+		t.Errorf("upstream hit %d times, want 2 (a cache entry must not outlive its token)", got)
+	}
+}
+
+func TestClient_JWT_DoesNotFollowRedirects(t *testing.T) {
+	var leaked string
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		leaked = r.Header.Get(testJWTHeader)
+		_, _ = w.Write([]byte("{}"))
+	}))
+	defer other.Close()
+	_, c := newJWTTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, other.URL+"/x", http.StatusFound)
+	})
+	_, err := c.DatasourceProxy(WithUserToken(t.Context(), "id-token-alice"), RequestOpts{OrgID: 1}, 1, "api/v1/query", nil)
+	if err == nil {
+		t.Fatal("expected an error on a 3xx")
+	}
+	if leaked != "" {
+		t.Errorf("redirect target received %s = %q, want none", testJWTHeader, leaked)
+	}
+}
+
+// Every JWT-mode call reports a rejected caller token as ErrUnauthorized,
+// so callers can ask the user to sign in again.
+func TestClient_JWT_UnauthorizedOnDataCalls(t *testing.T) {
+	_, c := newJWTTestServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"message":"invalid JWT"}`))
+	})
+	ctx := WithUserToken(t.Context(), "expired-token")
+	if _, err := c.ListDatasources(ctx, RequestOpts{OrgID: 1}); !errors.Is(err, ErrUnauthorized) {
+		t.Errorf("ListDatasources err = %v, want ErrUnauthorized", err)
+	}
+	if _, err := c.DatasourceProxy(ctx, RequestOpts{OrgID: 1}, 1, "api/v1/query", nil); !errors.Is(err, ErrUnauthorized) {
+		t.Errorf("DatasourceProxy err = %v, want ErrUnauthorized", err)
+	}
+}
+
+// Expired entries are dropped on the next store, so rotated tokens do
+// not grow the cache.
+func TestClient_ListDatasources_EvictsExpiredEntries(t *testing.T) {
+	ts, c, _, nowNs := newCacheTestServer(t, onePromDatasourceBody)
+	defer ts.Close()
+	c.jwtHeader = testJWTHeader
+
+	for _, tok := range []string{"token-1", "token-2"} {
+		if _, err := c.ListDatasources(WithUserToken(t.Context(), tok), RequestOpts{OrgID: 1}); err != nil {
+			t.Fatalf("%s: %v", tok, err)
+		}
+		nowNs.Add(int64(c.dsCacheTTL) + int64(time.Second))
+	}
+	if _, err := c.ListDatasources(WithUserToken(t.Context(), "token-3"), RequestOpts{OrgID: 1}); err != nil {
+		t.Fatalf("token-3: %v", err)
+	}
+	n := 0
+	c.dsCache.Range(func(_, _ any) bool { n++; return true })
+	if n != 1 {
+		t.Errorf("cache holds %d entries, want 1 (expired entries not evicted)", n)
+	}
 }
