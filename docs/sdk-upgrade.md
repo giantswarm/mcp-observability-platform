@@ -25,7 +25,7 @@ The response limit covers the full serialized result and returns an MCP error
 instead of truncating it. Audit entries include issuer, subject, actor, tool and
 outcome; they exclude profiles, arguments, raw errors and credentials.
 
-OAuth configuration and lifecycle use `oauthconfig.SettingsFromEnv` and `Setup`.
+OAuth configuration and lifecycle use mcp-oauth's `oauthconfig` settings and `Setup`.
 The validated `providers.UserInfo` travels directly to authorization and tools.
 Audit identifiers are nested under `user`: `user.issuer`, `user.subject`,
 `user.actor.issuer` and `user.actor.subject`. Update log queries that expect
