@@ -10,4 +10,4 @@ CVE-2026-115804 until=2026-11-27 # github.com/hashicorp/consul/api@v1.34.4 since
 CVE-2026-97045 until=2026-12-20
 CVE-2026-78661 until=2026-12-20
 CVE-2026-84445 until=2026-12-20
-CVE-2026-119566 until=2026-12-04 # github.com/prometheus/prometheus@v0.315.0 since=2026-11-04
+CVE-2026-119566 until=2027-01-07 # github.com/prometheus/prometheus@v0.316.0 since=2026-11-04
