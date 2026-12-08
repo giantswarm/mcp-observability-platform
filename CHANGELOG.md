@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Run each Grafana call as the calling Dex user with `GRAFANA_AUTH_MODE=jwt`.
+- Set the header that carries the caller's Dex token to Grafana with `GRAFANA_JWT_HEADER`.
+- Select a shared Grafana credential explicitly with `GRAFANA_AUTH_MODE=serviceAccountToken` or `GRAFANA_AUTH_MODE=basicAuth`.
+
 ### Changed
 
 - Bump `github.com/giantswarm/mcp-oauth` to `v1.30.0`. OAuth defaults and the normalized `OAUTH_TRUSTED_ISSUERS` value are read through `oauthconfig.SettingsFromLookup`; the process environment is no longer modified at startup.
