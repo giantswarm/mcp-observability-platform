@@ -17,12 +17,15 @@ In this mode:
 - Set `GRAFANA_PUBLIC_URL` to the public URL of the main Grafana. Without
   it, links use the `appUrl` of `grafana-mcp`. The
   `/api/frontend/settings` probe runs without credentials.
+- With `MCP_TRANSPORT=sse`, every call on a stream forwards the caller
+  token from the request that opened the stream. After that token
+  expires, Grafana rejects the calls until the client opens a new stream.
 
 Callers:
 
 | Caller | Works | Token sent to Grafana |
 | --- | --- | --- |
-| MCP OAuth client (Claude Code, mcp-inspector, …) | yes | The stored Dex `id_token` for the caller's MCP access token. mcp-oauth refreshes it. |
+| MCP OAuth client (Claude Code, mcp-inspector, …) | yes | The stored Dex `id_token` for the caller's MCP access token. With streamable HTTP, mcp-oauth refreshes it. With SSE, the stream keeps the token it opened with. |
 | SSO-forwarded Dex ID token (e.g. muster `forwardToken: true`) | yes | The forwarded token as is. Its `aud` is the audiences muster requested; Grafana's `expect_claims.aud` must list one of them. |
 | Trusted OpenID Provider (`OAUTH_TRUSTED_ISSUERS` with `openIDProvider: true`) | yes | Its validated ID token. Grafana must trust the same issuer and audience. |
 | Other trusted-issuer caller, including workload access tokens | no | The request receives 401 before any Grafana call. |
