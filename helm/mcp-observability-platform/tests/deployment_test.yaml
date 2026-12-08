@@ -138,6 +138,13 @@ tests:
           content:
             name: GRAFANA_AUTH_MODE
 
+  - it: rejects an unknown authMode
+    set:
+      grafana:
+        authMode: JWT
+    asserts:
+      - failedTemplate: {}
+
   - it: serviceAccountToken mode reads GRAFANA_SA_TOKEN from existingSecret
     set:
       grafana:
