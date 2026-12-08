@@ -3,8 +3,8 @@
 //   - A thin HTTP client (client.go) for operations not delegated to
 //     upstream's per-call GrafanaClient: user / org-role lookups
 //     (LookupUser, UserOrgs, CurrentUserOrgs); the live datasource list
-//     (ListDatasources, LookupDatasourceByUID — both cached per
-//     (OrgID, Caller) for 30s); the server-admin self-check
+//     (ListDatasources, LookupDatasourceByUID — both cached for 30s
+//     per OrgID, or per (OrgID, caller token) in JWT mode); the server-admin self-check
 //     (VerifyServerAdmin); and a generic datasource passthrough
 //     (DatasourceProxy).
 //   - Datasource + DatasourceType taxonomy (datasource.go) — the
@@ -39,8 +39,14 @@
 // locally and never accepts a caller-constructed URL — so it is
 // structurally impossible to point an API call at a host other than
 // the configured Grafana base. The Authorization-bearing request
-// cannot be sent off-origin from inside this package. For the
-// datasource proxy specifically, [validateDatasourceProxyPath] guards
-// against traversal / leading-slash / length-cap escapes in the
+// cannot be sent off-origin from inside this package.
+//
+// In JWT mode the client does not follow redirects. net/http copies
+// custom headers such as Config.JWTHeader to a redirect target on any
+// host, so the client returns a 3xx as an error status and the
+// caller's token stays on the Grafana origin.
+//
+// For the datasource proxy specifically, [validateDatasourceProxyPath]
+// guards against traversal / leading-slash / length-cap escapes in the
 // caller-supplied path segment.
 package grafana
