@@ -13,12 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Set the header that carries the caller's Dex token to Grafana with `GRAFANA_JWT_HEADER`.
 - Select a shared Grafana credential explicitly with `GRAFANA_AUTH_MODE=serviceAccountToken` or `GRAFANA_AUTH_MODE=basicAuth`.
 - Set the header that carries the caller's Dex token to Grafana with the chart value `grafana.jwtHeader`.
+- Run each Grafana call as the calling Dex user with the chart value `grafana.authMode: jwt`.
 
 ### Changed
 
 - Request the Dex `federated:id` scope at sign-in.
-- **Breaking**: Default the chart to Grafana JWT mode; set `grafana.authMode: serviceAccountToken` to keep the shared service-account token.
-- Open unauthenticated client registration by default in the chart; set `oauth.allowPublicClientRegistration: false` to require a registration token.
 - Bump `github.com/giantswarm/mcp-toolkit` to `v0.15.0` (which raises `github.com/modelcontextprotocol/go-sdk` to `v1.9.0`) and add `github.com/giantswarm/mcp-toolkit/telemetry` `v0.1.0`; tool policy, descriptions and the icon come from the toolkit's `gosdk` packages, and tracing from the `telemetry` module.
 - Use mcp-oauth v1.24.0 shared configuration and cleanup, toolkit v0.12.0 policies and the validated upstream user context. Audit identity fields are nested under `user`.
 - Accept delegated actors without an issuer. Preserve stable issuer and subject keys independently of verified email lookup.
