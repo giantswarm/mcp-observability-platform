@@ -123,20 +123,27 @@ tests:
           path: spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[0].topologyKey
           value: kubernetes.io/hostname
 
-  - it: defaults to jwt mode
+  - it: defaults to serviceAccountToken mode
     asserts:
       - template: templates/deployment.yaml
         contains:
           path: spec.template.spec.containers[0].env
+          any: true
           content:
-            name: GRAFANA_AUTH_MODE
-            value: jwt
+            name: GRAFANA_SA_TOKEN
       - template: templates/deployment.yaml
         notContains:
           path: spec.template.spec.containers[0].env
           any: true
           content:
-            name: GRAFANA_SA_TOKEN
+            name: GRAFANA_AUTH_MODE
+
+  - it: rejects an unknown authMode
+    set:
+      grafana:
+        authMode: JWT
+    asserts:
+      - failedTemplate: {}
 
   - it: serviceAccountToken mode reads GRAFANA_SA_TOKEN from existingSecret
     set:
@@ -230,14 +237,14 @@ tests:
             name: GRAFANA_JWT_HEADER
             value: X-Dex-Token
 
-  - it: defaults to public client registration
+  - it: defaults to requiring a registration token
     asserts:
       - template: templates/deployment.yaml
         contains:
           path: spec.template.spec.containers[0].env
           content:
             name: OAUTH_ALLOW_PUBLIC_CLIENT_REGISTRATION
-            value: "true"
+            value: "false"
 
   - it: grafana.publicUrl sets GRAFANA_PUBLIC_URL
     set:
