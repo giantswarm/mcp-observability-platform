@@ -14,6 +14,9 @@ In this mode:
 - The authorizer reads the caller's orgs via `GET /api/user/orgs` with the
   caller's token.
 - `MCP_TRANSPORT=stdio` is rejected. Stdio has no caller token.
+- Set `GRAFANA_PUBLIC_URL` to the public URL of the main Grafana. Without
+  it, links use the `appUrl` of `grafana-mcp`. The
+  `/api/frontend/settings` probe runs without credentials.
 - With `MCP_TRANSPORT=sse`, every call on a stream forwards the caller
   token from the request that opened the stream. After that token
   expires, Grafana rejects the calls until the client opens a new stream.

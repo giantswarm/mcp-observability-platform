@@ -51,11 +51,12 @@ type GrafanaAuth struct {
 // doc.go for the per-category breakdown. disabled (typically
 // sourced from --disabled-tools) is consulted at every s.AddTool site
 // via maybeAddTool; nil = no filter.
-func RegisterAll(s Registrar, az authz.Authorizer, gc grafana.Client, grafanaURL string, auth GrafanaAuth, disabled map[string]bool) error {
+func RegisterAll(s Registrar, az authz.Authorizer, gc grafana.Client, grafanaURL, grafanaPublicURL string, auth GrafanaAuth, disabled map[string]bool) error {
 	b, err := newGFBinder(az, gc, grafanaURL, auth, disabled)
 	if err != nil {
 		return err
 	}
+	b.publicURL = grafanaPublicURL
 	registerAll(s, az, gc, b, disabled)
 	return nil
 }
