@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Request the Dex `federated:id` scope at sign-in.
+- **Breaking**: Default the chart to Grafana JWT mode; set `grafana.authMode: serviceAccountToken` to keep the shared service-account token.
+- Open unauthenticated client registration by default in the chart; set `oauth.allowPublicClientRegistration: false` to require a registration token.
+- **Breaking**: Leave the Dex `id_token` out of the token responses that MCP clients receive; set `OAUTH_OMIT_ID_TOKEN_IN_TOKEN_RESPONSE=false` to return it.
+- Refuse to start in Grafana JWT mode with `OAUTH_OMIT_ID_TOKEN_IN_TOKEN_RESPONSE=false`.
+- **Breaking**: Accept client registrations only with loopback redirect URIs; set `OAUTH_RESTRICT_REGISTRATION_TO_LOOPBACK_REDIRECT_URIS=false` to accept other redirect URIs.
+- Request the `OAUTH_DEX_SCOPES` scopes from Dex also for MCP clients that ask for their own scopes.
 - Bump `github.com/giantswarm/mcp-oauth` to `v1.30.0`. OAuth defaults and the normalized `OAUTH_TRUSTED_ISSUERS` value are read through `oauthconfig.SettingsFromLookup`; the process environment is no longer modified at startup.
 - Bump `github.com/giantswarm/mcp-toolkit` to `v0.15.0` (which raises `github.com/modelcontextprotocol/go-sdk` to `v1.9.0`) and add `github.com/giantswarm/mcp-toolkit/telemetry` `v0.1.0`; tool policy, descriptions and the icon come from the toolkit's `gosdk` packages, and tracing from the `telemetry` module.
 - Use mcp-oauth v1.24.0 shared configuration and cleanup, toolkit v0.12.0 policies and the validated upstream user context. Audit identity fields are nested under `user`.
