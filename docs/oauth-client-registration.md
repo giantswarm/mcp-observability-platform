@@ -27,6 +27,8 @@ The Helm chart sets `OAUTH_OMIT_ID_TOKEN_IN_TOKEN_RESPONSE` and
 `OAUTH_RESTRICT_REGISTRATION_TO_LOOPBACK_REDIRECT_URIS` to `"true"` in its
 runtime ConfigMap. A chart install changes them through the `extraEnvVars`
 value. An `extraEnvVars` entry overrides the ConfigMap value.
+With `GRAFANA_AUTH_MODE=jwt`, the MCP refuses to start when
+`OAUTH_OMIT_ID_TOKEN_IN_TOKEN_RESPONSE` is `false`.
 The [specification's deprecated registry](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
 allows removal in the first specification revision released on or after
 2027-07-28. This is not a scheduled mcp-oauth removal date.
