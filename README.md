@@ -264,6 +264,10 @@ caller identity instead.
 
 ### Grafana service-account token
 
+This section applies only when `grafana.authMode` is `serviceAccountToken`.
+The chart defaults to `jwt`, which needs no Grafana secret. See
+[Grafana JWT authentication](docs/grafana-jwt.md).
+
 Phase 1 uses a single **server-admin** Grafana service account. In Grafana:
 
 1. Log in as a server admin.
@@ -283,16 +287,25 @@ provisioned by the observability-operator (tracked in the plan).
 
 ## Install
 
-Create the required secrets first. The `serviceAccountToken` key holds the
-**Grafana** server-admin service-account token (not a Kubernetes one — the
-chart creates the K8s ServiceAccount itself via `templates/serviceaccount.yaml`).
+The chart defaults to `grafana.authMode: jwt`. The MCP forwards each
+caller's Dex `id_token` to Grafana. Configure Grafana's `[auth.jwt]` section
+first, as described in [Grafana JWT authentication](docs/grafana-jwt.md).
+
+Create the Dex client secret:
+
+```sh
+kubectl -n observability create secret generic mcp-observability-platform-oauth \
+  --from-literal=clientSecret=<dex-client-secret>
+```
+
+With `grafana.authMode: serviceAccountToken`, also create the Grafana secret.
+The `serviceAccountToken` key holds the **Grafana** server-admin
+service-account token (not a Kubernetes one — the chart creates the K8s
+ServiceAccount itself via `templates/serviceaccount.yaml`):
 
 ```sh
 kubectl -n observability create secret generic mcp-observability-platform-grafana \
   --from-literal=serviceAccountToken=<grafana-sa-token>
-
-kubectl -n observability create secret generic mcp-observability-platform-oauth \
-  --from-literal=clientSecret=<dex-client-secret>
 ```
 
 Then install the chart:
