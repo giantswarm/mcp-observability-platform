@@ -2177,6 +2177,87 @@
                 "authorizationServers": {
                     "type": "array"
                 },
+                "cimd": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "clientMetadataHosts": {
+                            "type": "array",
+                            "description": "Exact hostnames whose metadata documents restrictClientMetadata still lets the MCP fetch. Example: [\"claude.ai\", \"vscode.dev\"].",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "preRegisteredClientMetadata": {
+                            "type": "array",
+                            "description": "Client ID Metadata Documents to pin. Each entry is the document a client serves at its client_id URL, with the same snake_case fields (client_id, client_name, redirect_uris, ...). A pinned client is accepted without a fetch. Copy the document from its live URL.",
+                            "items": {
+                                "type": "object",
+                                "required": [
+                                    "client_id",
+                                    "client_name",
+                                    "redirect_uris"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                    "client_id": {
+                                        "type": "string"
+                                    },
+                                    "client_name": {
+                                        "type": "string"
+                                    },
+                                    "client_uri": {
+                                        "type": "string"
+                                    },
+                                    "contacts": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "grant_types": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "jwks_uri": {
+                                        "type": "string"
+                                    },
+                                    "logo_uri": {
+                                        "type": "string"
+                                    },
+                                    "redirect_uris": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "minItems": 1
+                                    },
+                                    "response_types": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "scope": {
+                                        "type": "string"
+                                    },
+                                    "token_endpoint_auth_method": {
+                                        "type": "string",
+                                        "enum": [
+                                            "none"
+                                        ]
+                                    }
+                                }
+                            }
+                        },
+                        "restrictClientMetadata": {
+                            "type": "boolean",
+                            "description": "Accept a URL client ID only when it is pinned in preRegisteredClientMetadata or its host is in clientMetadataHosts. Refuse every other one before any DNS lookup. Requires at least one pinned document or host."
+                        }
+                    }
+                },
                 "dex": {
                     "type": "object",
                     "additionalProperties": false,

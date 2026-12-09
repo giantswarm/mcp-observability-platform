@@ -249,6 +249,23 @@ oauth:
   # Registration refuses these schemes while it is limited to loopback
   # redirect URIs (the chart default).
   trustedRedirectSchemes: []
+  # Client ID Metadata Documents (CIMD): clients that use an HTTPS URL as
+  # their client ID. CIMD is on whenever OAuth is on. A metadata document
+  # names its own redirect URIs. See docs/oauth-client-registration.md.
+  cimd:
+    # -- Accept a URL client ID only when it is pinned in
+    # preRegisteredClientMetadata or its host is in clientMetadataHosts.
+    # Refuse every other one before any DNS lookup. Requires at least one
+    # pinned document or host.
+    restrictClientMetadata: false
+    # -- Exact hostnames whose metadata documents restrictClientMetadata
+    # still lets the MCP fetch. Example: ["claude.ai", "vscode.dev"].
+    clientMetadataHosts: []  # @schema item: string
+    # -- Client ID Metadata Documents to pin. Each entry is the document a
+    # client serves at its client_id URL, with the same snake_case fields
+    # (client_id, client_name, redirect_uris, ...). A pinned client is
+    # accepted without a fetch. Copy the document from its live URL.
+    preRegisteredClientMetadata: []  # @schema item: object; itemRequired: [client_id, client_name, redirect_uris]; itemProperties: {"client_id": {"type": "string"}, "client_name": {"type": "string"}, "client_uri": {"type": "string"}, "logo_uri": {"type": "string"}, "redirect_uris": {"type": "array", "items": {"type": "string"}, "minItems": 1}, "grant_types": {"type": "array", "items": {"type": "string"}}, "response_types": {"type": "array", "items": {"type": "string"}}, "token_endpoint_auth_method": {"type": "string", "enum": ["none"]}, "scope": {"type": "string"}, "contacts": {"type": "array", "items": {"type": "string"}}, "jwks_uri": {"type": "string"}}; itemAdditionalProperties: false
 
 grafana:
   # Admin/API URL used by the MCP to reach Grafana. Typically the in-cluster
