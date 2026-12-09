@@ -2040,9 +2040,17 @@
             "additionalProperties": false,
             "properties": {
                 "authMode": {
-                    "type": "string"
+                    "type": "string",
+                    "enum": [
+                        "serviceAccountToken",
+                        "basicAuth",
+                        "jwt"
+                    ]
                 },
                 "existingSecret": {
+                    "type": "string"
+                },
+                "jwtHeader": {
                     "type": "string"
                 },
                 "url": {

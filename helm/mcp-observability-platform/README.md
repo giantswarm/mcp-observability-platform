@@ -132,6 +132,7 @@ without redeploying the chart.
 | grafana.url | string | `"https://grafana.example.com"` |  |
 | grafana.existingSecret | string | `"mcp-observability-platform-grafana"` |  |
 | grafana.authMode | string | `"serviceAccountToken"` |  |
+| grafana.jwtHeader | string | `"X-JWT-Assertion"` |  |
 | otel.endpoint | string | `""` |  |
 | otel.protocol | string | `"http/protobuf"` |  |
 | otel.insecure | bool | `true` |  |
