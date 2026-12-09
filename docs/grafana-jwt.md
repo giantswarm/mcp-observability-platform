@@ -68,9 +68,9 @@ execute_alerts = false
 - The caller token must carry `federated_claims.connector_id` (Dex scope
   `federated:id`, which the MCP requests by default) and `email`. A token
   without either fails authentication.
-- Users who signed in before jwt mode was turned on must sign in again
-  once. Their tokens lack `federated_claims`, and a token refresh does
-  not add the `federated:id` scope.
+- Users who signed in before the MCP requested the `federated:id` scope
+  must sign in again once. Their tokens lack `federated_claims`. A token
+  refresh keeps the scopes of the original grant.
 - `GF_AUTH_JWT_ORG_MAPPING` sets the org mapping. observability-operator
   renders it from the `GrafanaOrganization` CRs into Secret
   `grafana-mcp-org-mapping`, key `orgMapping`. Org roles come only from
