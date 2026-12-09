@@ -9,6 +9,20 @@ Discovery advertises `client_id_metadata_document_supported: true` while enabled
 Unfamiliar clients require the library's default browser-bound consent before
 the upstream login. No trusted-client or consent bypass is configured by default.
 
+A metadata document names its own redirect URIs, which can be on any HTTPS
+host. Limit CIMD to known clients with these chart values:
+
+- `oauth.cimd.restrictClientMetadata` refuses every URL client ID that is not
+  pinned or allowed by host. It requires at least one pinned document or host.
+- `oauth.cimd.clientMetadataHosts` lists the exact hostnames whose documents
+  the MCP still fetches.
+- `oauth.cimd.preRegisteredClientMetadata` pins client documents. A pinned
+  client is accepted without a fetch.
+
+The values set `OAUTH_RESTRICT_CLIENT_METADATA`, `OAUTH_CLIENT_METADATA_HOSTS`
+and `OAUTH_PRE_REGISTERED_CLIENT_ID_METADATA_DOCUMENTS`. The restriction is off
+by default.
+
 Prefer pre-registration for known clients and CIMD for unfamiliar clients.
 [MCP 2026-07-28 deprecates Dynamic Client Registration (DCR)](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration#dynamic-client-registration).
 DCR remains a compatibility fallback: its configuration, registration endpoint

@@ -37,3 +37,11 @@ data:
   # (e.g. "cursor,vscode"). Loopback HTTPS is always accepted. mcp-oauth
   # validates each scheme per RFC 3986.
   OAUTH_TRUSTED_REDIRECT_SCHEMES: {{ $oa.trustedRedirectSchemes | default (list) | join "," | quote }}
+
+  # --- CIMD allowlist ---
+  {{- $cimd := (default dict $oa.cimd) }}
+  OAUTH_RESTRICT_CLIENT_METADATA: {{ $cimd.restrictClientMetadata | default false | toString | quote }}
+  OAUTH_CLIENT_METADATA_HOSTS: {{ $cimd.clientMetadataHosts | default (list) | join "," | quote }}
+  {{- with $cimd.preRegisteredClientMetadata }}
+  OAUTH_PRE_REGISTERED_CLIENT_ID_METADATA_DOCUMENTS: {{ toJson . | quote }}
+  {{- end }}
