@@ -42,32 +42,42 @@ The MCP finds the caller in Grafana by the `email` claim.
 
 ### 2. Pick a Grafana credential
 
-The MCP calls Grafana with one **server-admin** credential. It scopes each
-call to an org with `X-Grafana-Org-Id`. It attributes each call to the
-caller with `X-Grafana-User`. The caller's OAuth token never reaches
-Grafana.
+The chart defaults to `grafana.authMode: jwt`. The MCP forwards each
+caller's Dex `id_token` to Grafana. Configure Grafana's `[auth.jwt]` section
+first, as described in [Grafana JWT authentication](docs/grafana-jwt.md).
+This mode needs no Grafana secret.
 
-| `grafana.authMode`              | Secret key            | Value                                                         |
-| ------------------------------- | --------------------- | ------------------------------------------------------------- |
-| `serviceAccountToken` (default) | `serviceAccountToken` | Token of a service account with the **Grafana Admin** server role. See [Grafana service-account token](#grafana-service-account-token). |
-| `basicAuth`                     | `basicAuth`           | `user:password` of a Grafana server admin, e.g. the built-in `admin`. Dev/test only. |
+The other modes call Grafana with one **server-admin** credential. The MCP
+scopes each call to an org with `X-Grafana-Org-Id`. It attributes each call
+to the caller with `X-Grafana-User`.
+
+| `grafana.authMode`    | Secret key            | Value                                                         |
+| --------------------- | --------------------- | ------------------------------------------------------------- |
+| `jwt` (default)       | none                  | The caller's Dex `id_token`. See [Grafana JWT authentication](docs/grafana-jwt.md). |
+| `serviceAccountToken` | `serviceAccountToken` | Token of a service account with the **Grafana Admin** server role. See [Grafana service-account token](#grafana-service-account-token). |
+| `basicAuth`           | `basicAuth`           | `user:password` of a Grafana server admin, e.g. the built-in `admin`. Dev/test only. |
 
 An org-level Admin does not work: Grafana ignores `X-Grafana-Org-Id` for
-it. The MCP calls `GET /api/orgs` at startup and exits if the credential is
-not server-admin.
+it. In these modes the MCP calls `GET /api/orgs` at startup and exits if
+the credential is not server-admin.
 
 ### 3. Create the secrets
 
 ```sh
-kubectl -n monitoring create secret generic mcp-observability-platform-grafana \
-  --from-literal=serviceAccountToken=<grafana-sa-token>
-  # or: --from-literal=basicAuth='admin:<password>'
-
 kubectl -n monitoring create secret generic mcp-observability-platform-oauth \
   --from-literal=clientSecret=<dex-client-secret>
 
 kubectl -n monitoring create secret generic mcp-observability-platform-encryption \
   --from-literal=encryptionKey="$(openssl rand -base64 32)"
+```
+
+With `grafana.authMode: serviceAccountToken` or `basicAuth`, also create the
+Grafana secret:
+
+```sh
+kubectl -n monitoring create secret generic mcp-observability-platform-grafana \
+  --from-literal=serviceAccountToken=<grafana-sa-token>
+  # or: --from-literal=basicAuth='admin:<password>'
 ```
 
 ### 4. Write the values
@@ -384,6 +394,10 @@ caller identity instead.
 | `--metrics-addr`     | Listen address for the observability surface. Mirrors `METRICS_ADDR`. |
 
 ### Grafana service-account token
+
+This section applies only when `grafana.authMode` is `serviceAccountToken`.
+The chart defaults to `jwt`, which needs no Grafana secret. See
+[Grafana JWT authentication](docs/grafana-jwt.md).
 
 Phase 1 uses a single **server-admin** Grafana service account. In Grafana:
 
