@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	mcpgrafana "github.com/grafana/mcp-grafana/v2"
 )
 
 // Grafana auth modes accepted on GRAFANA_AUTH_MODE (case-insensitive).
@@ -79,6 +81,11 @@ func loadConfig() (*config, error) {
 		MaxResponseBytes: maxResponseBytes,
 		Debug:            debug,
 		LogFormat:        logFormat,
+	}
+	if c.GrafanaPublicURL != "" {
+		if err := mcpgrafana.ValidateGrafanaURL(c.GrafanaPublicURL); err != nil {
+			return nil, fmt.Errorf("GRAFANA_PUBLIC_URL: %w", err)
+		}
 	}
 	var missing []string
 	if c.GrafanaURL == "" {

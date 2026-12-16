@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Run each Grafana call as the calling Dex user with the chart value `grafana.authMode: jwt`.
 - Limit CIMD clients to pinned documents and allowed hosts with the chart values `oauth.cimd.restrictClientMetadata`, `oauth.cimd.clientMetadataHosts` and `oauth.cimd.preRegisteredClientMetadata`.
 - Build user-facing Grafana links from `GRAFANA_PUBLIC_URL` (Helm `grafana.publicUrl`).
+- Refuse to start when `GRAFANA_PUBLIC_URL` is set to a value that is not an `http` or `https` URL.
 
 ### Changed
 
