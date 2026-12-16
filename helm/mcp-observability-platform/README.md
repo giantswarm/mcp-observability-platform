@@ -129,6 +129,9 @@ without redeploying the chart.
 | oauth.trustedAudiences | list | `[]` |  |
 | oauth.trustedIssuers | list | `[]` |  |
 | oauth.trustedRedirectSchemes | list | `[]` |  |
+| oauth.cimd.restrictClientMetadata | bool | `false` | Accept a URL client ID only when it is pinned in preRegisteredClientMetadata or its host is in clientMetadataHosts. Refuse every other one before any DNS lookup. Requires at least one pinned document or host. |
+| oauth.cimd.clientMetadataHosts | list | `[]` | Exact hostnames whose metadata documents restrictClientMetadata still lets the MCP fetch. Example: ["claude.ai", "vscode.dev"]. |
+| oauth.cimd.preRegisteredClientMetadata | list | `[]` | Client ID Metadata Documents to pin. Each entry is the document a client serves at its client_id URL, with the same snake_case fields (client_id, client_name, redirect_uris, ...). A pinned client is accepted without a fetch. Copy the document from its live URL. |
 | grafana.url | string | `"https://grafana.example.com"` |  |
 | grafana.publicUrl | string | `""` |  |
 | grafana.existingSecret | string | `"mcp-observability-platform-grafana"` |  |

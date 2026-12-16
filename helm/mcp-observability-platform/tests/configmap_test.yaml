@@ -98,3 +98,36 @@ tests:
       - equal:
           path: data.TOOL_MAX_RESPONSE_BYTES
           value: "0"
+
+  - it: leaves the CIMD allowlist off by default
+    asserts:
+      - equal:
+          path: data.OAUTH_RESTRICT_CLIENT_METADATA
+          value: "false"
+      - equal:
+          path: data.OAUTH_CLIENT_METADATA_HOSTS
+          value: ""
+      - notExists:
+          path: data.OAUTH_PRE_REGISTERED_CLIENT_ID_METADATA_DOCUMENTS
+
+  - it: renders the CIMD allowlist
+    set:
+      oauth.cimd.restrictClientMetadata: true
+      oauth.cimd.clientMetadataHosts:
+        - claude.ai
+        - vscode.dev
+      oauth.cimd.preRegisteredClientMetadata:
+        - client_id: https://client.example/metadata.json
+          client_name: Example
+          redirect_uris:
+            - http://127.0.0.1/callback
+    asserts:
+      - equal:
+          path: data.OAUTH_RESTRICT_CLIENT_METADATA
+          value: "true"
+      - equal:
+          path: data.OAUTH_CLIENT_METADATA_HOSTS
+          value: claude.ai,vscode.dev
+      - equal:
+          path: data.OAUTH_PRE_REGISTERED_CLIENT_ID_METADATA_DOCUMENTS
+          value: '[{"client_id":"https://client.example/metadata.json","client_name":"Example","redirect_uris":["http://127.0.0.1/callback"]}]'
