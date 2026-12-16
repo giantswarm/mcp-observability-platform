@@ -14,7 +14,7 @@ const testMalformedIsHardError = "malformed is a hard error"
 func clearEnv(t *testing.T) {
 	t.Helper()
 	for _, k := range []string{
-		"GRAFANA_URL", "GRAFANA_SA_TOKEN", "GRAFANA_BASIC_AUTH", "GRAFANA_AUTH_MODE", "GRAFANA_JWT_HEADER",
+		"GRAFANA_URL", "GRAFANA_PUBLIC_URL", "GRAFANA_SA_TOKEN", "GRAFANA_BASIC_AUTH", "GRAFANA_AUTH_MODE", "GRAFANA_JWT_HEADER",
 		"TOOL_TIMEOUT", "TOOL_MAX_RESPONSE_BYTES",
 		"DEBUG", "LOG_FORMAT", "KUBERNETES_SERVICE_HOST",
 	} {
@@ -53,6 +53,37 @@ func TestLoadConfig_RejectsBothSATokenAndBasicAuth(t *testing.T) {
 	_, err := loadConfig()
 	if err == nil || !strings.Contains(err.Error(), "mutually exclusive") {
 		t.Fatalf("expected mutually-exclusive error, got: %v", err)
+	}
+}
+
+func TestLoadConfig_GrafanaPublicURL(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		value   string
+		wantErr bool
+	}{
+		{name: "empty", value: ""},
+		{name: "https URL", value: "https://grafana.example.com"},
+		{name: "no scheme", value: "grafana.example.com", wantErr: true},
+		{name: "non-http scheme", value: "ftp://grafana.example.com", wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			setMinimalValid(t)
+			t.Setenv("GRAFANA_PUBLIC_URL", tc.value)
+			c, err := loadConfig()
+			if tc.wantErr {
+				if err == nil || !strings.Contains(err.Error(), "GRAFANA_PUBLIC_URL") {
+					t.Fatalf("expected a GRAFANA_PUBLIC_URL error, got: %v", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if c.GrafanaPublicURL != tc.value {
+				t.Errorf("GrafanaPublicURL = %q, want %q", c.GrafanaPublicURL, tc.value)
+			}
+		})
 	}
 }
 

@@ -14,6 +14,11 @@ In this mode:
 - The authorizer reads the caller's orgs via `GET /api/user/orgs` with the
   caller's token.
 - `MCP_TRANSPORT=stdio` is rejected. Stdio has no caller token.
+- Token responses never carry the Dex `id_token`. The MCP keeps it
+  server-side. `OAUTH_OMIT_ID_TOKEN_IN_TOKEN_RESPONSE=false` is rejected.
+- Set `GRAFANA_PUBLIC_URL` to the public URL of the main Grafana. Without
+  it, links use the `appUrl` of `grafana-mcp`. The
+  `/api/frontend/settings` probe runs without credentials.
 - With `MCP_TRANSPORT=sse`, every call on a stream forwards the caller
   token from the request that opened the stream. After that token
   expires, Grafana rejects the calls until the client opens a new stream.
@@ -102,3 +107,5 @@ client secret. Rotating the Dex client secret prevents further refreshes
 with the old client credential. Already-issued tokens remain valid until
 expiry unless their verifier revokes access. Restarting the MCP does not
 revoke tokens; Valkey also retains grants across restarts.
+
+The server resolves provider ID tokens through mcp-oauth after bearer validation. Token responses omit the provider ID token. Dynamic registration accepts loopback redirects by default; CIMD clients retain their registered metadata redirects.

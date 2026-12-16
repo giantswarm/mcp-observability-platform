@@ -102,7 +102,7 @@ func wireAuthzDenyTest(t *testing.T, callerEmail string) (*testRegistrar, func()
 	}
 
 	s := newTestRegistrar()
-	if err := RegisterAll(s, az, gf, ts.URL, GrafanaAuth{APIKey: testAPIKey}, nil); err != nil {
+	if err := RegisterAll(s, az, gf, ts.URL, "", GrafanaAuth{APIKey: testAPIKey}, nil); err != nil {
 		t.Fatalf("RegisterAll: %v", err)
 	}
 	return s, ts.Close
