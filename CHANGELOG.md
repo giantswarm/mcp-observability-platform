@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Set the header that carries the caller's Dex token to Grafana with the chart value `grafana.jwtHeader`.
 - Run each Grafana call as the calling Dex user with the chart value `grafana.authMode: jwt`.
 - Build user-facing Grafana links from `GRAFANA_PUBLIC_URL` (Helm `grafana.publicUrl`).
+- Refuse to start when `GRAFANA_PUBLIC_URL` is set to a value that is not an `http` or `https` URL.
 
 ### Changed
 
