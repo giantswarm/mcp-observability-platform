@@ -184,8 +184,8 @@ func (e *clientControlsEnv) signIn(t *testing.T, dexToken *oauth2.Token) map[str
 	return tokenResponse
 }
 
-// listOrgs calls the list_orgs tool at /mcp with accessToken as the
-// bearer.
+// bearerTransport sets bearer as the Authorization header of every
+// request.
 type bearerTransport struct {
 	bearer    string
 	transport http.RoundTripper
@@ -197,6 +197,8 @@ func (transport bearerTransport) RoundTrip(request *http.Request) (*http.Respons
 	return transport.transport.RoundTrip(request)
 }
 
+// listOrgs calls the list_orgs tool at /mcp with accessToken as the
+// bearer.
 func (e *clientControlsEnv) listOrgs(t *testing.T, accessToken string) *mcp.CallToolResult {
 	t.Helper()
 	client := mcp.NewClient(&mcp.Implementation{Name: clientControlsName, Version: clientControlsName}, nil)
