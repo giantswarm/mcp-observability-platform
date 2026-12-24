@@ -43,6 +43,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The mcp-go dependency and cross-SDK JSON bridge.
 
+### Fixed
+
+- Redact the sign-in code, state and other credentials in the query strings recorded on HTTP server spans.
+
 ## [0.6.0] - 2026-11-20
 
 ### Changed

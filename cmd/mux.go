@@ -9,6 +9,7 @@ import (
 
 	"github.com/giantswarm/mcp-oauth/handler"
 	"github.com/giantswarm/mcp-toolkit/httpx"
+	"github.com/giantswarm/mcp-toolkit/telemetry/tracing"
 	mcpsrv "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"sigs.k8s.io/controller-runtime/pkg/healthz"
@@ -22,8 +23,8 @@ import (
 const mcpPath = "/mcp"
 const ssePath = "/sse"
 
-// buildMCPMux wraps the OAuth + MCP routes in otelhttp so inbound W3C
-// traceparents become server spans.
+// buildMCPMux wraps the OAuth + MCP routes so inbound W3C traceparents become
+// server spans.
 func buildMCPMux(transport string, mcp *mcpsrv.Server, oauthHandler *handler.Handler, jwtMode bool) http.Handler {
 	mux := http.NewServeMux()
 
@@ -48,7 +49,7 @@ func buildMCPMux(transport string, mcp *mcpsrv.Server, oauthHandler *handler.Han
 		mux.Handle("/message", protect(sseHandler))
 	}
 
-	return otelhttp.NewHandler(mux, "mcp",
+	return tracing.HTTPHandler(mux, "mcp",
 		otelhttp.WithSpanNameFormatter(func(_ string, r *http.Request) string {
 			return r.Method + " " + r.URL.Path
 		}),
