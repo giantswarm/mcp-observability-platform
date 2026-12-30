@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-30
+
 ### Added
 
 - Run each Grafana call as the calling Dex user with `GRAFANA_AUTH_MODE=jwt`.
@@ -161,7 +163,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Prometheus tool-call counter + error counter + duration histogram, OTEL tracing (no-op without `OTEL_EXPORTER_OTLP_ENDPOINT`), and `trace_id` / `span_id` on every audit line for log-trace correlation.
 - Helm chart with NetworkPolicy, HPA, VPA, PDB, ServiceMonitor, and example overlays for memory- and Valkey-backed OAuth storage.
 
-[Unreleased]: https://github.com/giantswarm/mcp-observability-platform/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/giantswarm/mcp-observability-platform/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/giantswarm/mcp-observability-platform/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/giantswarm/mcp-observability-platform/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/giantswarm/mcp-observability-platform/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/giantswarm/mcp-observability-platform/compare/v0.3.0...v0.4.0
