@@ -42,16 +42,31 @@ workflows:
             branches:
               ignore: /.*/
 
-      # Tag builds: push multi-arch image to all registries (including China
-      # mirrors). Runs in parallel, does NOT block the chart push. If a mirror
-      # is unreachable, only mirror-dependent clusters are affected.
+      # Tag builds: push multi-arch image to all registries except the China
+      # mirror, which the sync-china-registry job below fills. Runs in parallel,
+      # does NOT block the chart push.
       - architect/push-to-registries:
           context: architect
           name: push-to-all-registries-release
+          split-china-push: true
           # Base images (alpine, distroless) are linux-only, so the image is too.
           platforms: "linux/amd64,linux/arm64"
           requires:
             - go-build-mcp-observability-platform
+          filters:
+            tags:
+              only: /^v.*/
+            branches:
+              ignore: /.*/
+
+      # Tag builds: copy the image from gsoci to the China mirror with the
+      # in-China runner. Does NOT block the chart push. If the mirror is
+      # unreachable, only mirror-dependent clusters are affected.
+      - architect/sync-china-registry:
+          context: architect
+          name: sync-china-registry
+          requires:
+            - push-to-all-registries-release
           filters:
             tags:
               only: /^v.*/
